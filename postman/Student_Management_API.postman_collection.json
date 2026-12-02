@@ -1,0 +1,712 @@
+{
+  "info": {
+    "name": "Student & Department Management System API",
+    "_postman_id": "9f6b8e3c-4d21-4a7b-9c31-1e2d3f4a5b6c",
+    "description": "Complete REST API test suite for StudentManagementProject (Django 6.x + DRF + MySQL), covering CRUD operations, search/filtering, dashboard summary, relationship protection, and validation failure scenarios.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api" },
+    { "key": "new_dept_id", "value": "" },
+    { "key": "new_student_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Dashboard",
+      "item": [
+        {
+          "name": "GET API Root",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Lists endpoints', () => pm.expect(body).to.have.property('endpoints'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/dashboard/summary/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Has required KPI totals', () => {",
+                  "  pm.expect(data).to.have.property('total_departments');",
+                  "  pm.expect(data).to.have.property('total_students');",
+                  "  pm.expect(data).to.have.property('active_students');",
+                  "  pm.expect(data).to.have.property('inactive_students');",
+                  "  pm.expect(data).to.have.property('graduated_students');",
+                  "  pm.expect(data).to.have.property('department_breakdown');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Departments - Success Flows",
+      "item": [
+        {
+          "name": "List All Departments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const arr = pm.response.json();",
+                  "pm.test('Returns array with student_count', () => {",
+                  "  pm.expect(arr).to.be.an('array');",
+                  "  if (arr.length > 0) pm.expect(arr[0]).to.have.property('student_count');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Active Departments Only",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/?is_active=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const arr = pm.response.json();",
+                  "pm.test('All returned departments are active', () => {",
+                  "  arr.forEach(d => pm.expect(d.is_active).to.eql(true));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Departments by Name or Code",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/?search=CSE"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Department (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department_name\": \"Bioinformatics\",\n  \"department_code\": \"BIO\",\n  \"description\": \"Computational biology and genomics.\",\n  \"hod_name\": \"Dr. Rosalind Franklin\",\n  \"email\": \"bio@eduadmin.edu\",\n  \"contact_number\": \"0987651111\",\n  \"established_date\": \"2018-09-01\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/departments/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('new_dept_id', data.id);",
+                  "pm.test('Preserves leading zero contact_number', () => pm.expect(data.contact_number).to.eql('0987651111'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve Single Department",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/{{new_dept_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Department (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department_name\": \"Bioinformatics & Genomics\",\n  \"department_code\": \"BIO\",\n  \"description\": \"Updated research focus on genomics.\",\n  \"hod_name\": \"Dr. Rosalind Franklin\",\n  \"email\": \"bio@eduadmin.edu\",\n  \"contact_number\": \"0987651112\",\n  \"established_date\": \"2018-09-01\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/departments/{{new_dept_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Updated name matches', () => pm.expect(pm.response.json().department_name).to.eql('Bioinformatics & Genomics'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partial Update Department (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hod_name\": \"Dr. Jennifer Doudna\"\n}"
+            },
+            "url": "{{base_url}}/departments/{{new_dept_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('HOD updated', () => pm.expect(pm.response.json().hod_name).to.eql('Dr. Jennifer Doudna'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Students in Department",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/1/students/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Empty Department (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/{{new_dept_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 204', () => pm.response.to.have.status(204));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Departments - Failure Scenarios",
+      "item": [
+        {
+          "name": "Reject Duplicate Department Name/Code/Email (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department_name\": \"Computer Science & Engineering\",\n  \"department_code\": \"CSE\",\n  \"hod_name\": \"Test HOD\",\n  \"email\": \"cse@eduadmin.edu\",\n  \"contact_number\": \"9876543210\",\n  \"established_date\": \"2010-01-01\"\n}"
+            },
+            "url": "{{base_url}}/departments/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "const err = pm.response.json();",
+                  "pm.test('Field-level duplicate errors returned', () => {",
+                  "  pm.expect(err).to.have.property('department_name');",
+                  "  pm.expect(err).to.have.property('department_code');",
+                  "  pm.expect(err).to.have.property('email');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Invalid Phone, Email, and Future Established Date (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department_name\": \"Invalid Dept\",\n  \"department_code\": \"INV\",\n  \"hod_name\": \"Test HOD\",\n  \"email\": \"not-an-email\",\n  \"contact_number\": \"12345\",\n  \"established_date\": \"2099-01-01\"\n}"
+            },
+            "url": "{{base_url}}/departments/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "const err = pm.response.json();",
+                  "pm.test('Returns email, contact_number, established_date errors', () => {",
+                  "  pm.expect(err).to.have.property('email');",
+                  "  pm.expect(err).to.have.property('contact_number');",
+                  "  pm.expect(err).to.have.property('established_date');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prevent Delete Department with Linked Students (400)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/1/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Contains protective error detail', () => pm.expect(pm.response.json()).to.have.property('detail'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Non-Existent Department (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/departments/99999/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Students - Success Flows",
+      "item": [
+        {
+          "name": "List All Students",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/students/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Students by Name or Roll Number",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/students/?search=Aarav"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter Students by Department & Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/students/?department=1&status=Active"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Student into Active Department (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roll_number\": \"CSE2026099\",\n  \"first_name\": \"Kiran\",\n  \"last_name\": \"Desai\",\n  \"email\": \"kiran.desai@student.edu\",\n  \"phone_number\": \"0911223344\",\n  \"date_of_birth\": \"2004-05-18\",\n  \"gender\": \"Female\",\n  \"address\": \"101 Campus Way, Pune\",\n  \"admission_date\": \"2024-08-12\",\n  \"course_name\": \"B.Tech Computer Science\",\n  \"percentage\": \"87.60\",\n  \"student_status\": \"Active\",\n  \"department\": 1\n}"
+            },
+            "url": "{{base_url}}/students/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const stu = pm.response.json();",
+                  "pm.collectionVariables.set('new_student_id', stu.id);",
+                  "pm.test('Leading zero preserved in phone', () => pm.expect(stu.phone_number).to.eql('0911223344'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve Single Student",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/students/{{new_student_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Student Full Record (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roll_number\": \"CSE2026099\",\n  \"first_name\": \"Kiran\",\n  \"last_name\": \"Desai\",\n  \"email\": \"kiran.desai@student.edu\",\n  \"phone_number\": \"0911223355\",\n  \"date_of_birth\": \"2004-05-18\",\n  \"gender\": \"Female\",\n  \"address\": \"202 Innovation Hub, Pune\",\n  \"admission_date\": \"2024-08-12\",\n  \"course_name\": \"B.Tech Computer Science\",\n  \"percentage\": \"90.20\",\n  \"student_status\": \"Active\",\n  \"department\": 1\n}"
+            },
+            "url": "{{base_url}}/students/{{new_student_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Percentage updated', () => pm.expect(pm.response.json().percentage).to.eql('90.20'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transfer Student to Another Active Department (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": 2,\n  \"student_status\": \"Graduated\"\n}"
+            },
+            "url": "{{base_url}}/students/{{new_student_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('Transferred to dept 2 and marked Graduated', () => {",
+                  "  pm.expect(data.department).to.eql(2);",
+                  "  pm.expect(data.student_status).to.eql('Graduated');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Student (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/students/{{new_student_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 204', () => pm.response.to.have.status(204));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Students - Failure Scenarios",
+      "item": [
+        {
+          "name": "Reject Student Creation in Inactive Department (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roll_number\": \"MECH2026999\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"Student\",\n  \"email\": \"test.inactive@student.edu\",\n  \"phone_number\": \"9876543210\",\n  \"date_of_birth\": \"2004-01-10\",\n  \"gender\": \"Male\",\n  \"address\": \"123 Street\",\n  \"admission_date\": \"2024-08-01\",\n  \"course_name\": \"B.Tech Mechanical\",\n  \"percentage\": \"78.00\",\n  \"student_status\": \"Active\",\n  \"department\": 3\n}"
+            },
+            "url": "{{base_url}}/students/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns department eligibility error', () => pm.expect(pm.response.json()).to.have.property('department'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Invalid Email, Phone, Age < 16, Future Date, Percentage > 100 (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roll_number\": \"BAD2026001\",\n  \"first_name\": \"Invalid\",\n  \"last_name\": \"Inputs\",\n  \"email\": \"bad-email\",\n  \"phone_number\": \"12345\",\n  \"date_of_birth\": \"2018-01-01\",\n  \"gender\": \"Other\",\n  \"address\": \"Test Address\",\n  \"admission_date\": \"2099-01-01\",\n  \"course_name\": \"B.Tech CSE\",\n  \"percentage\": \"110.50\",\n  \"student_status\": \"Active\",\n  \"department\": 1\n}"
+            },
+            "url": "{{base_url}}/students/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "const err = pm.response.json();",
+                  "pm.test('Returns field errors for all invalid inputs', () => {",
+                  "  pm.expect(err).to.have.property('email');",
+                  "  pm.expect(err).to.have.property('phone_number');",
+                  "  pm.expect(err).to.have.property('date_of_birth');",
+                  "  pm.expect(err).to.have.property('admission_date');",
+                  "  pm.expect(err).to.have.property('percentage');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Transfer to Inactive Department (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": 3\n}"
+            },
+            "url": "{{base_url}}/students/1/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns department error', () => pm.expect(pm.response.json()).to.have.property('department'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unsupported Method on Students Collection (405)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{base_url}}/students/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 405', () => pm.response.to.have.status(405));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Non-Existent Student (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/students/99999/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
