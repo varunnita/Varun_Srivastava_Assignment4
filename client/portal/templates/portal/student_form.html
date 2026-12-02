@@ -1,0 +1,170 @@
+{% extends 'portal/base.html' %}
+{% load static %}
+
+{% block title %}{% if mode == 'edit' %}Student Profile &amp; Edit{% else %}Register Student{% endif %} | Student &amp; Department Management{% endblock %}
+{% block page_heading %}{% if mode == 'edit' %}Student Profile &amp; Maintenance{% else %}Student Registration{% endif %}{% endblock %}
+{% block page_subtitle %}{% if mode == 'edit' %}Inspect profile, update details, change status, or transfer to an active department{% else %}Enroll a new student into an active academic department{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'student-list' %}" class="btn btn-secondary">&larr; Back to Students</a>
+{% endblock %}
+
+{% block content %}
+<section class="card" data-screen="student-form" data-mode="{{ mode }}" data-student-id="{{ student_id|default:'' }}">
+    <div id="student-form-loading" class="loading-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>{% if mode == 'edit' %}Loading student profile and active departments...{% else %}Loading active departments...{% endif %}</span>
+    </div>
+
+    <!-- Inactive Current Department Warning (Edit Mode) -->
+    <div id="inactive-dept-warning" class="alert-banner alert-warning" role="status" hidden></div>
+
+    <!-- Student Profile Overview Card + Quick PATCH Panel (Edit Mode) -->
+    {% if mode == 'edit' %}
+    <div id="student-profile-summary" class="profile-summary" hidden>
+        <div class="profile-summary-main">
+            <div class="profile-avatar" id="profile-avatar">ST</div>
+            <div>
+                <div class="profile-name-row">
+                    <h2 id="profile-full-name" class="profile-name">Student Name</h2>
+                    <span id="profile-status-badge" class="badge">Active</span>
+                </div>
+                <p id="profile-meta" class="profile-meta"></p>
+            </div>
+        </div>
+        <div class="profile-quick-patch">
+            <h3 class="quick-patch-title">Quick Transfer / Status Update (PATCH)</h3>
+            <div class="quick-patch-controls">
+                <select id="quick-department" class="form-control form-control-sm" aria-label="Quick transfer department"></select>
+                <select id="quick-status" class="form-control form-control-sm" aria-label="Quick student status">
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Graduated">Graduated</option>
+                </select>
+                <button type="button" id="quick-patch-btn" class="btn btn-teal btn-sm">Apply Update</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <form id="student-form" class="entity-form" novalidate hidden>
+        <fieldset class="form-section">
+            <legend class="form-section-title">Personal Information</legend>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="roll_number">Roll Number <span class="req">*</span></label>
+                    <input type="text" id="roll_number" name="roll_number" class="form-control" maxlength="20" required placeholder="e.g., CS2026001">
+                    <span class="field-error" data-error-for="roll_number" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="gender">Gender <span class="req">*</span></label>
+                    <select id="gender" name="gender" class="form-control" required>
+                        <option value="">Select gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <span class="field-error" data-error-for="gender" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="first_name">First Name <span class="req">*</span></label>
+                    <input type="text" id="first_name" name="first_name" class="form-control" maxlength="50" required placeholder="e.g., Aarav">
+                    <span class="field-error" data-error-for="first_name" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="last_name">Last Name <span class="req">*</span></label>
+                    <input type="text" id="last_name" name="last_name" class="form-control" maxlength="50" required placeholder="e.g., Sharma">
+                    <span class="field-error" data-error-for="last_name" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="date_of_birth">Date of Birth <span class="req">*</span></label>
+                    <input type="date" id="date_of_birth" name="date_of_birth" class="form-control" required>
+                    <span class="field-hint">Student must be at least 16 years old.</span>
+                    <span class="field-error" data-error-for="date_of_birth" role="alert"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend class="form-section-title">Contact &amp; Address</legend>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="email">Email Address <span class="req">*</span></label>
+                    <input type="email" id="email" name="email" class="form-control" required placeholder="e.g., aarav.sharma@student.edu">
+                    <span class="field-error" data-error-for="email" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="phone_number">Phone Number (10 digits) <span class="req">*</span></label>
+                    <input type="text" id="phone_number" name="phone_number" class="form-control" maxlength="10" inputmode="numeric" required placeholder="e.g., 0987654321">
+                    <span class="field-hint">Stored as text to preserve leading zeroes.</span>
+                    <span class="field-error" data-error-for="phone_number" role="alert"></span>
+                </div>
+
+                <div class="form-field form-field-full">
+                    <label for="address">Residential Address <span class="req">*</span></label>
+                    <textarea id="address" name="address" class="form-control" rows="2" required placeholder="Street, city, state, postal code"></textarea>
+                    <span class="field-error" data-error-for="address" role="alert"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend class="form-section-title">Academic &amp; Department Enrollment</legend>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="department">Department <span class="req">*</span></label>
+                    <select id="department" name="department" class="form-control" required>
+                        <option value="">Select active department</option>
+                    </select>
+                    <span class="field-hint">Only active departments can be selected for new admissions or transfers.</span>
+                    <span class="field-error" data-error-for="department" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="course_name">Course Name <span class="req">*</span></label>
+                    <input type="text" id="course_name" name="course_name" class="form-control" maxlength="100" required placeholder="e.g., B.Tech Computer Science">
+                    <span class="field-error" data-error-for="course_name" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="admission_date">Admission Date <span class="req">*</span></label>
+                    <input type="date" id="admission_date" name="admission_date" class="form-control" required>
+                    <span class="field-error" data-error-for="admission_date" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="percentage">Percentage (%) <span class="req">*</span></label>
+                    <input type="number" id="percentage" name="percentage" class="form-control" min="0" max="100" step="0.01" required placeholder="0.00 - 100.00">
+                    <span class="field-error" data-error-for="percentage" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="student_status">Student Status <span class="req">*</span></label>
+                    <select id="student_status" name="student_status" class="form-control" required>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Graduated">Graduated</option>
+                    </select>
+                    <span class="field-error" data-error-for="student_status" role="alert"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <a href="{% url 'student-list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" id="student-submit-btn" class="btn btn-primary">
+                {% if mode == 'edit' %}Save Student Profile{% else %}Register Student{% endif %}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'portal/js/students.js' %}"></script>
+{% endblock %}

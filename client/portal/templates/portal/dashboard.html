@@ -1,0 +1,95 @@
+{% extends 'portal/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | Student &amp; Department Management{% endblock %}
+{% block page_heading %}Administration Dashboard{% endblock %}
+{% block page_subtitle %}Live department capacity, enrollment totals, and student status metrics{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'department-add' %}" class="btn btn-secondary">+ Add Department</a>
+<a href="{% url 'student-register' %}" class="btn btn-primary">+ Register Student</a>
+{% endblock %}
+
+{% block content %}
+<section aria-label="Key Performance Indicators" class="kpi-grid">
+    <article class="kpi-card kpi-navy">
+        <div class="kpi-header">
+            <span class="kpi-label">Total Departments</span>
+            <span class="kpi-pill" id="kpi-dept-split">Loading...</span>
+        </div>
+        <div class="kpi-value" id="kpi-total-departments">&mdash;</div>
+        <div class="kpi-meta"><a href="{% url 'department-list' %}">Manage departments &rarr;</a></div>
+    </article>
+
+    <article class="kpi-card kpi-blue">
+        <div class="kpi-header">
+            <span class="kpi-label">Total Students</span>
+            <span class="kpi-pill kpi-pill-graduated" id="kpi-graduated-badge">0 Graduated</span>
+        </div>
+        <div class="kpi-value" id="kpi-total-students">&mdash;</div>
+        <div class="kpi-meta"><a href="{% url 'student-list' %}">Browse student directory &rarr;</a></div>
+    </article>
+
+    <article class="kpi-card kpi-teal">
+        <div class="kpi-header">
+            <span class="kpi-label">Active Students</span>
+            <span class="kpi-pill kpi-pill-active">Enrolled</span>
+        </div>
+        <div class="kpi-value" id="kpi-active-students">&mdash;</div>
+        <div class="kpi-meta"><a href="{% url 'student-list' %}?status=Active">Filter active students &rarr;</a></div>
+    </article>
+
+    <article class="kpi-card kpi-amber">
+        <div class="kpi-header">
+            <span class="kpi-label">Inactive Students</span>
+            <span class="kpi-pill kpi-pill-inactive">On Hold</span>
+        </div>
+        <div class="kpi-value" id="kpi-inactive-students">&mdash;</div>
+        <div class="kpi-meta"><a href="{% url 'student-list' %}?status=Inactive">Review inactive students &rarr;</a></div>
+    </article>
+</section>
+
+<section class="card" aria-labelledby="dept-breakdown-heading">
+    <div class="card-header">
+        <div>
+            <h2 id="dept-breakdown-heading" class="card-title">Department-wise Student Breakdown</h2>
+            <p class="card-subtitle">Graduated students are tracked separately and excluded from active student counts.</p>
+        </div>
+        <div class="card-actions">
+            <button type="button" id="refresh-dashboard-btn" class="btn btn-secondary btn-sm">Refresh Data</button>
+        </div>
+    </div>
+
+    <div id="dashboard-loading" class="loading-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Loading live dashboard metrics from API...</span>
+    </div>
+
+    <div id="dashboard-empty" class="empty-state" hidden>
+        <p>No departments have been created yet.</p>
+        <a href="{% url 'department-add' %}" class="btn btn-primary">Create First Department</a>
+    </div>
+
+    <div id="dashboard-table-wrap" class="table-responsive" hidden>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Department Name</th>
+                    <th>Status</th>
+                    <th class="num-col">Total Students</th>
+                    <th class="num-col">Active</th>
+                    <th class="num-col">Inactive</th>
+                    <th class="num-col">Graduated</th>
+                    <th class="actions-col">Quick Navigation</th>
+                </tr>
+            </thead>
+            <tbody id="dashboard-breakdown-body"></tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'portal/js/dashboard.js' %}"></script>
+{% endblock %}

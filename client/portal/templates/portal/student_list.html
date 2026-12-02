@@ -1,0 +1,78 @@
+{% extends 'portal/base.html' %}
+{% load static %}
+
+{% block title %}Students | Student &amp; Department Management{% endblock %}
+{% block page_heading %}Student Directory{% endblock %}
+{% block page_subtitle %}Search students, filter by department or status, and manage profiles{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'student-register' %}" class="btn btn-primary">+ Register Student</a>
+{% endblock %}
+
+{% block content %}
+<section class="card" data-screen="student-list">
+    <form id="student-filter-form" class="filter-toolbar" novalidate>
+        <div class="filter-group filter-grow">
+            <label for="student-search-input" class="sr-only">Search students</label>
+            <input type="search"
+                   id="student-search-input"
+                   name="search"
+                   class="form-control"
+                   placeholder="Search by student name or roll number...">
+        </div>
+        <div class="filter-group">
+            <label for="student-dept-filter" class="sr-only">Filter by department</label>
+            <select id="student-dept-filter" name="department" class="form-control">
+                <option value="">All Departments</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="student-status-filter" class="sr-only">Filter by status</label>
+            <select id="student-status-filter" name="status" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Graduated">Graduated</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <button type="button" id="student-reset-btn" class="btn btn-secondary">Reset</button>
+        </div>
+    </form>
+
+    <div id="student-loading" class="loading-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Loading students...</span>
+    </div>
+
+    <div id="student-empty" class="empty-state" hidden>
+        <p>No students match your current search or filter criteria.</p>
+        <a href="{% url 'student-register' %}" class="btn btn-primary">+ Register Student</a>
+    </div>
+
+    <div id="student-table-wrap" class="table-responsive" hidden>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Department</th>
+                    <th>Course</th>
+                    <th class="num-col">%</th>
+                    <th>Admission</th>
+                    <th>Status</th>
+                    <th class="actions-col">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="student-table-body"></tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'portal/js/students.js' %}"></script>
+{% endblock %}
