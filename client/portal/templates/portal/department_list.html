@@ -1,0 +1,116 @@
+{% extends 'portal/base.html' %}
+{% load static %}
+
+{% block title %}Departments | Student &amp; Department Management{% endblock %}
+{% block page_heading %}Department Management{% endblock %}
+{% block page_subtitle %}View, search, add, edit, and manage academic departments{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'department-add' %}" class="btn btn-primary">+ Add Department</a>
+{% endblock %}
+
+{% block content %}
+<section class="card" data-screen="department-list">
+    <form id="department-filter-form" class="filter-toolbar" novalidate>
+        <div class="filter-group filter-grow">
+            <label for="dept-search-input" class="sr-only">Search departments</label>
+            <input type="search"
+                   id="dept-search-input"
+                   name="search"
+                   class="form-control"
+                   placeholder="Search by department name or code (e.g., CS, Computer)...">
+        </div>
+        <div class="filter-group">
+            <label for="dept-status-filter" class="sr-only">Filter by status</label>
+            <select id="dept-status-filter" name="is_active" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="true">Active Only</option>
+                <option value="false">Inactive Only</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Search</button>
+            <button type="button" id="dept-reset-btn" class="btn btn-secondary">Reset</button>
+        </div>
+    </form>
+
+    <div id="dept-loading" class="loading-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Loading departments...</span>
+    </div>
+
+    <div id="dept-empty" class="empty-state" hidden>
+        <p>No departments match your current search or filter criteria.</p>
+        <a href="{% url 'department-add' %}" class="btn btn-primary">+ Add Department</a>
+    </div>
+
+    <div id="dept-table-wrap" class="table-responsive" hidden>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Department Name</th>
+                    <th>HOD</th>
+                    <th>Email</th>
+                    <th>Contact</th>
+                    <th class="num-col">Students</th>
+                    <th>Status</th>
+                    <th class="actions-col">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="department-table-body"></tbody>
+        </table>
+    </div>
+</section>
+
+<!-- View Department & Linked Students Modal -->
+<div id="dept-view-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="dept-view-title" hidden>
+    <div class="modal-card modal-card-lg">
+        <div class="modal-header">
+            <div>
+                <h2 id="dept-view-title" class="modal-title">Department Details</h2>
+                <p id="dept-view-subtitle" class="modal-subtitle"></p>
+            </div>
+            <button type="button" class="icon-btn" id="dept-view-close" aria-label="Close department details">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="dept-view-details" class="detail-grid"></div>
+            <div class="modal-section">
+                <div class="modal-section-header">
+                    <h3>Enrolled Students</h3>
+                    <a id="dept-view-filter-link" href="{% url 'student-list' %}" class="btn btn-secondary btn-sm">Open in Student Directory</a>
+                </div>
+                <div id="dept-students-loading" class="loading-state" hidden>
+                    <div class="spinner" aria-hidden="true"></div>
+                    <span>Loading department students...</span>
+                </div>
+                <div id="dept-students-empty" class="empty-state empty-state-compact" hidden>
+                    <p>No students are currently assigned to this department.</p>
+                </div>
+                <div id="dept-students-table-wrap" class="table-responsive" hidden>
+                    <table class="data-table data-table-compact">
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Name</th>
+                                <th>Course</th>
+                                <th>Status</th>
+                                <th class="actions-col">Profile</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dept-students-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <a id="dept-view-edit-link" href="#" class="btn btn-primary">Edit Department</a>
+            <button type="button" class="btn btn-secondary" id="dept-view-done">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'portal/js/departments.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student &amp; Department Management System{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'portal/css/styles.css' %}">
+</head>
+<body data-api-base="{{ API_BASE_URL }}">
+    <div class="app-shell">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="app-sidebar" class="sidebar" aria-label="Main Navigation">
+            <div class="sidebar-brand">
+                <div class="brand-mark" aria-hidden="true">SM</div>
+                <div class="brand-text">
+                    <span class="brand-title">EduAdmin</span>
+                    <span class="brand-subtitle">Department &amp; Student Portal</span>
+                </div>
+                <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
+                    &times;
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Overview</div>
+                <a href="{% url 'dashboard' %}"
+                   class="nav-link {% if active_page == 'dashboard' %}active{% endif %}"
+                   {% if active_page == 'dashboard' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">&#9635;</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <div class="nav-section-label">Departments</div>
+                <a href="{% url 'department-list' %}"
+                   class="nav-link {% if active_page == 'departments' %}active{% endif %}"
+                   {% if active_page == 'departments' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">&#9783;</span>
+                    <span>All Departments</span>
+                </a>
+                <a href="{% url 'department-add' %}"
+                   class="nav-link">
+                    <span class="nav-icon" aria-hidden="true">+</span>
+                    <span>Add Department</span>
+                </a>
+
+                <div class="nav-section-label">Students</div>
+                <a href="{% url 'student-list' %}"
+                   class="nav-link {% if active_page == 'students' %}active{% endif %}"
+                   {% if active_page == 'students' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">&#9787;</span>
+                    <span>All Students</span>
+                </a>
+                <a href="{% url 'student-register' %}"
+                   class="nav-link {% if active_page == 'student_register' %}active{% endif %}"
+                   {% if active_page == 'student_register' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">+</span>
+                    <span>Register Student</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="api-badge">
+                    <span class="api-dot" id="api-status-dot" aria-hidden="true"></span>
+                    <span class="api-label">REST API Client</span>
+                </div>
+                <div class="api-url-text" title="{{ API_BASE_URL }}">{{ API_BASE_URL }}</div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="sidebar-toggle-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu">
+                        &#9776;
+                    </button>
+                    <div>
+                        <h1 class="page-title">{% block page_heading %}Dashboard{% endblock %}</h1>
+                        <p class="page-subtitle">{% block page_subtitle %}Academic administration &amp; enrollment overview{% endblock %}</p>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    {% block topbar_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <main class="main-content" id="main-content">
+                <div id="page-alert" class="alert-banner" role="alert" hidden></div>
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Accessible Confirmation Modal -->
+    <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+        <div class="modal-card modal-card-sm">
+            <div class="modal-header">
+                <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
+                <button type="button" class="icon-btn" id="confirm-modal-close" aria-label="Close confirmation dialog">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-modal-message" class="modal-message"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="confirm-modal-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-modal-confirm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Region -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="{% static 'portal/js/api.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

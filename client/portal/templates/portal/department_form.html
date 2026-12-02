@@ -1,0 +1,95 @@
+{% extends 'portal/base.html' %}
+{% load static %}
+
+{% block title %}{% if mode == 'edit' %}Edit Department{% else %}Add Department{% endif %} | Student &amp; Department Management{% endblock %}
+{% block page_heading %}{% if mode == 'edit' %}Edit Department{% else %}Add New Department{% endif %}{% endblock %}
+{% block page_subtitle %}{% if mode == 'edit' %}Update department profile, contact details, or active status{% else %}Create a new academic department in the system{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'department-list' %}" class="btn btn-secondary">&larr; Back to Departments</a>
+{% endblock %}
+
+{% block content %}
+<section class="card" data-screen="department-form" data-mode="{{ mode }}" data-department-id="{{ department_id|default:'' }}">
+    <div id="dept-form-loading" class="loading-state" {% if mode != 'edit' %}hidden{% endif %}>
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Loading department details...</span>
+    </div>
+
+    <form id="department-form" class="entity-form" novalidate {% if mode == 'edit' %}hidden{% endif %}>
+        <fieldset class="form-section">
+            <legend class="form-section-title">Department Identity</legend>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="department_name">Department Name <span class="req">*</span></label>
+                    <input type="text" id="department_name" name="department_name" class="form-control" maxlength="100" required placeholder="e.g., Computer Science">
+                    <span class="field-error" data-error-for="department_name" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="department_code">Department Code <span class="req">*</span></label>
+                    <input type="text" id="department_code" name="department_code" class="form-control" maxlength="10" required placeholder="e.g., CS">
+                    <span class="field-hint">2&ndash;10 characters (auto-formatted to uppercase).</span>
+                    <span class="field-error" data-error-for="department_code" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="established_date">Established Date <span class="req">*</span></label>
+                    <input type="date" id="established_date" name="established_date" class="form-control" required>
+                    <span class="field-error" data-error-for="established_date" role="alert"></span>
+                </div>
+
+                <div class="form-field form-field-checkbox">
+                    <label class="checkbox-label" for="is_active">
+                        <input type="checkbox" id="is_active" name="is_active" checked>
+                        <span>Department is Active (available for new admissions and transfers)</span>
+                    </label>
+                    <span class="field-hint">Deactivating keeps existing students linked but blocks new assignments.</span>
+                    <span class="field-error" data-error-for="is_active" role="alert"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend class="form-section-title">Leadership &amp; Contact Information</legend>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="hod_name">Head of Department (HOD) <span class="req">*</span></label>
+                    <input type="text" id="hod_name" name="hod_name" class="form-control" maxlength="100" required placeholder="e.g., Dr. Alan Turing">
+                    <span class="field-error" data-error-for="hod_name" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="email">Department Email <span class="req">*</span></label>
+                    <input type="email" id="email" name="email" class="form-control" required placeholder="e.g., cs@university.edu">
+                    <span class="field-error" data-error-for="email" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                    <label for="contact_number">Contact Number (10 digits) <span class="req">*</span></label>
+                    <input type="text" id="contact_number" name="contact_number" class="form-control" maxlength="10" inputmode="numeric" required placeholder="e.g., 0987654321">
+                    <span class="field-hint">Stored as text to preserve leading zeroes.</span>
+                    <span class="field-error" data-error-for="contact_number" role="alert"></span>
+                </div>
+
+                <div class="form-field form-field-full">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" class="form-control" rows="3" placeholder="Optional overview of programs and research areas..."></textarea>
+                    <span class="field-error" data-error-for="description" role="alert"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <a href="{% url 'department-list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" id="dept-submit-btn" class="btn btn-primary">
+                {% if mode == 'edit' %}Save Changes{% else %}Create Department{% endif %}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'portal/js/departments.js' %}"></script>
+{% endblock %}
